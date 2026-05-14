@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>News Question Builder</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f1f5f9;
+      color: #111827;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      background: #1e293b;
+      color: white;
+      padding: 0 24px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    header h1 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+    #stats { margin-left: auto; font-size: 12px; color: #94a3b8; }
+
+    /* Notification banner */
+    #notification {
+      background: #6d28d9;
+      color: white;
+      padding: 9px 24px;
+      font-size: 13px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    #notification button {
+      margin-left: auto;
+      background: none;
+      border: none;
+      color: white;
+      cursor: pointer;
+      font-size: 18px;
+      line-height: 1;
+      padding: 0 2px;
+    }
+
+    /* Layout */
+    .layout { display: flex; flex: 1; overflow: hidden; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 280px;
+      flex-shrink: 0;
+      background: white;
+      border-right: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sidebar-header {
+      padding: 12px 16px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #64748b;
+      border-bottom: 1px solid #e2e8f0;
+      flex-shrink: 0;
+    }
+    #topic-list { overflow-y: auto; flex: 1; }
+
+    .topic-item {
+      padding: 11px 16px;
+      border-bottom: 1px solid #f1f5f9;
+      cursor: pointer;
+      border-left: 3px solid transparent;
+      transition: background 0.1s;
+    }
+    .topic-item:hover { background: #f8fafc; }
+    .topic-item.active { background: #eff6ff; border-left-color: #2563eb; }
+    @keyframes flash-new { 0% { background: #ede9fe; } 100% { background: transparent; } }
+    .topic-item.is-new { animation: flash-new 3s ease-out; }
+
+    .topic-keywords {
+      font-size: 13px;
+      font-weight: 500;
+      color: #1e293b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 5px;
+    }
+    .topic-meta { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .article-count { font-size: 11px; color: #94a3b8; }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .badge-new      { background: #6d28d9; color: white; }
+    .badge-done     { background: #dcfce7; color: #15803d; }
+    .badge-partial  { background: #fef9c3; color: #a16207; }
+    .badge-open     { background: #f1f5f9; color: #64748b; }
+
+    /* Content area */
+    #content { flex: 1; overflow-y: auto; padding: 24px; }
+
+    .empty-state {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      gap: 8px;
+      font-size: 14px;
+    }
+    .empty-state .icon { font-size: 40px; }
+
+    /* Cards */
+    .card {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .card.highlight-new { border-color: #6d28d9; box-shadow: 0 0 0 2px rgba(109,40,217,0.12); }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
+    .topic-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 20px;
+      line-height: 1.4;
+    }
+
+    .article-head-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 5px; }
+    .article-headline { font-size: 15px; font-weight: 600; color: #1e293b; line-height: 1.4; flex: 1; }
+    .article-date { font-size: 12px; color: #94a3b8; margin-bottom: 10px; }
+    .article-body {
+      font-size: 13px;
+      color: #475569;
+      line-height: 1.65;
+      background: #f8fafc;
+      border-left: 3px solid #e2e8f0;
+      padding: 10px 12px;
+      border-radius: 0 4px 4px 0;
+      margin-bottom: 12px;
+    }
+    .article-link {
+      font-size: 12px;
+      color: #2563eb;
+      text-decoration: none;
+      display: inline-block;
+      margin-bottom: 18px;
+    }
+    .article-link:hover { text-decoration: underline; }
+
+    .articles-header {
+      font-size: 13px;
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 14px;
+      padding-left: 2px;
+    }
+
+    /* Question area */
+    .question-area { display: flex; flex-direction: column; gap: 8px; }
+    .question-area > label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    /* Saved question list */
+    .question-list { display: flex; flex-direction: column; gap: 6px; }
+
+    .question-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 6px;
+      padding: 9px 10px 9px 12px;
+    }
+    .question-text {
+      flex: 1;
+      font-size: 13px;
+      color: #111827;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .question-delete-btn {
+      flex-shrink: 0;
+      background: none;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 17px;
+      line-height: 1;
+      padding: 1px 3px;
+      border-radius: 3px;
+      transition: color 0.12s, background 0.12s;
+      margin-top: 1px;
+    }
+    .question-delete-btn:hover { color: #dc2626; background: #fee2e2; }
+
+    /* Add new question */
+    .question-divider {
+      height: 1px;
+      background: #e2e8f0;
+      margin: 4px 0;
+    }
+
+    textarea {
+      width: 100%;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 9px 11px;
+      font-size: 14px;
+      line-height: 1.55;
+      resize: vertical;
+      min-height: 74px;
+      font-family: inherit;
+      color: #111827;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+    }
+
+    .add-row { display: flex; align-items: center; gap: 10px; }
+    .add-hint { font-size: 11px; color: #94a3b8; }
+
+    .add-btn {
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .add-btn:hover:not(:disabled) { background: #1d4ed8; }
+    .add-btn:disabled { opacity: 0.55; cursor: default; }
+    .add-btn.adding { background: #64748b; }
+    .add-btn.added  { background: #16a34a; }
+    .add-btn.error  { background: #dc2626; }
+  </style>
+</head>
+<body>
+
+<header>
+  <span style="font-size:18px">📰</span>
+  <h1>News Question Builder</h1>
+  <span id="stats"></span>
+</header>
+
+<div id="notification">
+  <span id="notification-text"></span>
+  <button onclick="this.parentElement.style.display='none'" title="Dismiss">×</button>
+</div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-header">Topics</div>
+    <div id="topic-list"></div>
+  </aside>
+  <main id="content">
+    <div class="empty-state">
+      <div class="icon">✏️</div>
+      <div>Select a topic to write questions</div>
+    </div>
+  </main>
+</div>
+
+<script>
+  let data = [];
+  let selectedTopic = null;
+  let newTopicKeys = new Set();
+  let newArticleUrls = new Set();
+
+  function escapeHTML(s) {
+    if (!s) return '';
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+
+  function formatDate(iso) {
+    try {
+      return new Date(iso).toLocaleDateString('en-US', {
+        month: 'short', day: 'numeric', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+    } catch { return iso; }
+  }
+
+  function topicStatus(topic) {
+    const topicHas = topic.questions.length > 0;
+    const anyArticleHas = topic.articles.some(a => a.questions.length > 0);
+    const allArticlesHave = topic.articles.every(a => a.questions.length > 0);
+    if (!topicHas && !anyArticleHas) return 'open';
+    if (topicHas && (topic.articles.length === 0 || allArticlesHave)) return 'done';
+    return 'partial';
+  }
+
+  function updateStats() {
+    const done = data.filter(t => topicStatus(t) === 'done').length;
+    document.getElementById('stats').textContent = `${done} / ${data.length} complete`;
+  }
+
+  function renderSidebar() {
+    const list = document.getElementById('topic-list');
+    const statusOrder = { open: 0, partial: 1, done: 2 };
+
+    const sorted = [...data].sort((a, b) => {
+      const aNew = newTopicKeys.has(a.topic) ? 0 : 1;
+      const bNew = newTopicKeys.has(b.topic) ? 0 : 1;
+      if (aNew !== bNew) return aNew - bNew;
+      return statusOrder[topicStatus(a)] - statusOrder[topicStatus(b)];
+    });
+
+    list.innerHTML = '';
+    for (const topic of sorted) {
+      const status = topicStatus(topic);
+      const isNew = newTopicKeys.has(topic.topic);
+      const isActive = topic.topic === selectedTopic;
+      const totalQ = topic.questions.length + topic.articles.reduce((n, a) => n + a.questions.length, 0);
+
+      const item = document.createElement('div');
+      item.className = `topic-item${isActive ? ' active' : ''}${isNew ? ' is-new' : ''}`;
+
+      const statusLabels = { open: 'No questions', partial: 'In progress', done: 'Complete' };
+      item.innerHTML = `
+        <div class="topic-keywords">${escapeHTML(topic.topic)}</div>
+        <div class="topic-meta">
+          <span class="article-count">${topic.article_count} article${topic.article_count !== 1 ? 's' : ''}${totalQ > 0 ? ` · ${totalQ}Q` : ''}</span>
+          ${isNew ? '<span class="badge badge-new">New</span>' : ''}
+          <span class="badge badge-${status}">${statusLabels[status]}</span>
+        </div>
+      `;
+      item.addEventListener('click', () => {
+        selectedTopic = topic.topic;
+        renderSidebar();
+        renderDetail(topic);
+      });
+      list.appendChild(item);
+    }
+  }
+
+  // Renders (or re-renders) just the list of saved questions inside a container element.
+  function renderQuestionList(listEl, questions, topicKey, articleUrl) {
+    listEl.innerHTML = questions.map((q, i) => `
+      <div class="question-item">
+        <span class="question-text">${escapeHTML(q)}</span>
+        <button class="question-delete-btn" data-idx="${i}" title="Delete this question">×</button>
+      </div>
+    `).join('');
+
+    listEl.querySelectorAll('.question-delete-btn').forEach(btn => {
+      const idx = parseInt(btn.dataset.idx, 10);
+      btn.addEventListener('click', () => removeQuestion(topicKey, articleUrl, idx, listEl));
+    });
+  }
+
+  function renderDetail(topic) {
+    const content = document.getElementById('content');
+    content.innerHTML = `
+      <div class="card">
+        <div class="section-label">Topic</div>
+        <div class="topic-title">${escapeHTML(topic.topic)}</div>
+        <div class="question-area">
+          <label>Questions (${topic.questions.length})</label>
+          <div class="question-list" id="topic-qlist"></div>
+          ${topic.questions.length > 0 ? '<div class="question-divider"></div>' : ''}
+          <textarea id="topic-q-new" placeholder="Write a new question about this topic cluster…"></textarea>
+          <div class="add-row">
+            <button class="add-btn" id="add-topic-btn">Add Question</button>
+            <span class="add-hint">Applies to the whole topic cluster</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="articles-header">Articles (${topic.articles.length})</div>
+
+      ${topic.articles.map((article, i) => {
+        const isNewArticle = newArticleUrls.has(article.article_url);
+        return `
+          <div class="card${isNewArticle ? ' highlight-new' : ''}">
+            <div class="article-head-row">
+              <div class="article-headline">${escapeHTML(article.headline)}</div>
+              ${isNewArticle ? '<span class="badge badge-new" style="flex-shrink:0;margin-top:3px">New</span>' : ''}
+            </div>
+            <div class="article-date">${formatDate(article.date_published)}</div>
+            <div class="article-body">${escapeHTML(article.article_body)}</div>
+            <a class="article-link" href="${escapeHTML(article.article_url)}" target="_blank" rel="noopener">Read full article ↗</a>
+            <div class="question-area">
+              <label>Questions (${article.questions.length})</label>
+              <div class="question-list" data-article-qlist="${i}"></div>
+              ${article.questions.length > 0 ? '<div class="question-divider"></div>' : ''}
+              <textarea id="article-q-new-${i}" placeholder="Write a new question about this article…"></textarea>
+              <div class="add-row">
+                <button class="add-btn" data-add-article-idx="${i}">Add Question</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    `;
+
+    // Populate saved question lists
+    const topicQList = document.getElementById('topic-qlist');
+    renderQuestionList(topicQList, topic.questions, topic.topic, null);
+
+    topic.articles.forEach((article, i) => {
+      const qList = content.querySelector(`[data-article-qlist="${i}"]`);
+      renderQuestionList(qList, article.questions, topic.topic, article.article_url);
+    });
+
+    // Wire add buttons via closures
+    document.getElementById('add-topic-btn').addEventListener('click', function() {
+      addQuestion(topic.topic, null, 'topic-q-new', this, topicQList);
+    });
+
+    topic.articles.forEach((article, i) => {
+      const addBtn = content.querySelector(`[data-add-article-idx="${i}"]`);
+      const qList = content.querySelector(`[data-article-qlist="${i}"]`);
+      if (addBtn) addBtn.addEventListener('click', function() {
+        addQuestion(topic.topic, article.article_url, `article-q-new-${i}`, this, qList);
+      });
+    });
+  }
+
+  async function addQuestion(topicKey, articleUrl, textareaId, btn, listEl) {
+    const ta = document.getElementById(textareaId);
+    const question = ta.value.trim();
+    if (!question) { ta.focus(); return; }
+    if (!confirm('Are you sure you want to add this question?')) return;
+
+    btn.textContent = 'Adding…';
+    btn.className = 'add-btn adding';
+    btn.disabled = true;
+
+    try {
+      const res = await fetch('/api/questions/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topicKey, articleUrl, question })
+      });
+
+      if (res.ok) {
+        ta.value = '';
+        const topic = data.find(t => t.topic === topicKey);
+        if (topic) {
+          if (articleUrl) {
+            const article = topic.articles.find(a => a.article_url === articleUrl);
+            if (article) {
+              article.questions = [...article.questions, question];
+              renderQuestionList(listEl, article.questions, topicKey, articleUrl);
+            }
+          } else {
+            topic.questions = [...topic.questions, question];
+            renderQuestionList(listEl, topic.questions, topicKey, null);
+          }
+        }
+        btn.textContent = 'Added ✓';
+        btn.className = 'add-btn added';
+        updateStats();
+        renderSidebar();
+      } else {
+        btn.textContent = 'Error';
+        btn.className = 'add-btn error';
+      }
+    } catch {
+      btn.textContent = 'Error';
+      btn.className = 'add-btn error';
+    }
+
+    setTimeout(() => {
+      btn.textContent = 'Add Question';
+      btn.className = 'add-btn';
+      btn.disabled = false;
+    }, 1500);
+  }
+
+  async function removeQuestion(topicKey, articleUrl, index, listEl) {
+    try {
+      const res = await fetch('/api/questions/remove', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topicKey, articleUrl, index })
+      });
+
+      if (res.ok) {
+        const topic = data.find(t => t.topic === topicKey);
+        if (topic) {
+          if (articleUrl) {
+            const article = topic.articles.find(a => a.article_url === articleUrl);
+            if (article) {
+              article.questions = article.questions.filter((_, i) => i !== index);
+              renderQuestionList(listEl, article.questions, topicKey, articleUrl);
+            }
+          } else {
+            topic.questions = topic.questions.filter((_, i) => i !== index);
+            renderQuestionList(listEl, topic.questions, topicKey, null);
+          }
+        }
+        updateStats();
+        renderSidebar();
+      }
+    } catch {}
+  }
+
+  function render() {
+    renderSidebar();
+    if (selectedTopic) {
+      const topic = data.find(t => t.topic === selectedTopic);
+      if (topic) renderDetail(topic);
+    }
+    updateStats();
+  }
+
+  // SSE — listen for new topics/articles
+  const evtSource = new EventSource('/api/events');
+  evtSource.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    if (msg.type !== 'update') return;
+
+    data = msg.data;
+    msg.newTopics.forEach(t => newTopicKeys.add(t));
+    msg.newArticles.forEach(u => newArticleUrls.add(u));
+
+    const parts = [];
+    if (msg.newTopics.length) parts.push(`${msg.newTopics.length} new topic${msg.newTopics.length > 1 ? 's' : ''}`);
+    if (msg.newArticles.length) parts.push(`${msg.newArticles.length} new article${msg.newArticles.length > 1 ? 's' : ''}`);
+    if (parts.length) {
+      document.getElementById('notification-text').textContent = `${parts.join(' and ')} appeared`;
+      document.getElementById('notification').style.display = 'flex';
+    }
+
+    render();
+  };
+
+  // Initial load — auto-select first unanswered topic
+  fetch('/api/data')
+    .then(r => r.json())
+    .then(d => {
+      data = d;
+      const first = data.find(t => topicStatus(t) !== 'done') || data[0];
+      if (first) selectedTopic = first.topic;
+      render();
+      if (first) renderDetail(first);
+    });
+</script>
+</body>
+</html>
