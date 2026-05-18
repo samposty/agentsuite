@@ -1,6 +1,11 @@
+node_modules/
+.claude/
 .venv/
 __pycache__/
 *.pyc
 .DS_Store
 *.db
+*.db-shm
+*.db-wal
+.consolidate_ts
 .env
