@@ -8,7 +8,7 @@ from email.utils import parsedate_to_datetime
 NYT_RSS_URL = "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"
 DB_PATH = os.path.join(os.path.dirname(__file__), "..", "agentboard.db")
 LOOKBACK_MINUTES = 360
-RETENTION_DAYS = 10
+RETENTION_DAYS = 4
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; NewsPulse/1.0)"}
 
 
